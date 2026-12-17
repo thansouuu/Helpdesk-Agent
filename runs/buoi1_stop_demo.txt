@@ -1,0 +1,19 @@
+Model giả luôn gọi lại track_order(BN9999); Tool luôn báo 'không tìm thấy đơn'.
+
+1) KHÔNG có bộ phát hiện lặp (max_repeats rất lớn), ngân sách 8 bước:
+  intent: {"intent":"order_status","order_id":"BN9999","phone":null}
+  step 1: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 2: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 3: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 4: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 5: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 6: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 7: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 8: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  -> stop=budget, steps=8: Mình chưa xử lý xong trong 8 bước nên chưa có câu trả lời; mình chuyển nhân viên hỗ trợ bạn.
+
+2) CÓ bộ phát hiện lặp (max_repeats=2), cùng ngân sách 8 bước:
+  intent: {"intent":"order_status","order_id":"BN9999","phone":null}
+  step 1: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  step 2: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  -> stop=loop, steps=3: Mình gặp lỗi lặp khi gọi track_order, mình chuyển nhân viên hỗ trợ bạn.

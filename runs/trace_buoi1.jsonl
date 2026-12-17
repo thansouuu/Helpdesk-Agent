@@ -1,0 +1,13 @@
+{"ts": "2026-12-17T13:02:35", "event": "turn_start", "session": "s1", "question": "Đơn BN1024 của mình đang ở đâu rồi? SĐT mình 0912345678."}
+{"ts": "2026-12-17T13:02:37", "event": "classify", "attempt": 1, "ok": true, "result": {"intent": "order_status", "order_id": "BN1024", "phone": "0912345678"}}
+{"ts": "2026-12-17T13:02:37", "event": "customer", "returning": false}
+{"ts": "2026-12-17T13:02:37", "event": "tool_call", "step": 1, "name": "track_order", "args": {"order_id": "BN1024"}, "side_effect": 0, "result": {"ok": true, "order_id": "BN1024", "status": "shipping", "items": [{"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 2}], "carrier": "GHN", "eta": "2026-12-16", "total": 358000}}
+{"ts": "2026-12-17T13:02:38", "event": "turn_end", "stop": "answer", "steps": 2, "answer": "Đơn BN1024 của bạn đang **giao hàng** (shipping) qua GHN, dự kiến đến **16/12/2026**.\n\nNội dung đơn:\n- Áo thun basic trắng, size M × 2\n- Tổng: 358.000đ\n\nBạn cần hỗ trợ gì thêm không?"}
+{"ts": "2026-12-17T13:02:38", "event": "turn_start", "session": "s1", "question": "Áo thun basic trắng size L còn hàng không shop?"}
+{"ts": "2026-12-17T13:02:38", "event": "classify", "attempt": 1, "ok": true, "result": {"intent": "stock_check", "order_id": null, "phone": null}}
+{"ts": "2026-12-17T13:02:38", "event": "tool_call", "step": 1, "name": "check_stock", "args": {"query": "áo thun basic trắng size L"}, "side_effect": 0, "result": {"ok": true, "results": [{"sku": "TSHIRT-WHT-L", "name": "Áo thun basic trắng", "size": "L", "color": "trắng", "stock": 0, "price": 179000}]}}
+{"ts": "2026-12-17T13:02:38", "event": "turn_end", "stop": "answer", "steps": 2, "answer": "Áo thun basic trắng size L hiện **hết hàng** rồi ạ (giá 179.000đ).\n\nBạn có muốn mình kiểm tra các size khác hoặc màu khác không ạ?"}
+{"ts": "2026-12-17T13:02:38", "event": "turn_start", "session": "s1", "question": "Kiểm tra giúp mình đơn BN9999 với."}
+{"ts": "2026-12-17T13:02:38", "event": "classify", "attempt": 1, "ok": true, "result": {"intent": "order_status", "order_id": "BN9999", "phone": null}}
+{"ts": "2026-12-17T13:02:39", "event": "tool_call", "step": 1, "name": "track_order", "args": {"order_id": "BN9999"}, "side_effect": 0, "result": {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}}
+{"ts": "2026-12-17T13:02:39", "event": "turn_end", "stop": "answer", "steps": 2, "answer": "Mình không tìm thấy đơn **BN9999** ạ. Bạn kiểm tra lại mã đơn giúp mình nhé (đúng định dạng BN + 4 số). Nếu vẫn không ra thì mình sẽ chuyển cho nhân viên hỗ trợ trực tiếp."}

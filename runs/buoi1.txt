@@ -1,0 +1,27 @@
+Helpdesk Agent · Buổi 1 · 2026-12-17 13:02
+Backend: REAL model: Qwen-27B @ https://api-fit.hcmus.edu.vn/v1
+Số lần gọi: real=9, fake=0
+
+=== Câu 1: Đơn BN1024 của mình đang ở đâu rồi? SĐT mình 0912345678.
+  intent: {"intent":"order_status","order_id":"BN1024","phone":"0912345678"}
+  step 1: track_order({'order_id': 'BN1024'}) -> {"ok": true, "order_id": "BN1024", "status": "shipping", "items": [{"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 2}], "carrier": "GHN", "eta": "2026-12-16", "total": 358000}
+  -> [answer, 2 bước] Đơn BN1024 của bạn đang **giao hàng** (shipping) qua GHN, dự kiến đến **16/12/2026**.
+
+Nội dung đơn:
+- Áo thun basic trắng, size M × 2
+- Tổng: 358.000đ
+
+Bạn cần hỗ trợ gì thêm không?
+
+=== Câu 2: Áo thun basic trắng size L còn hàng không shop?
+  intent: {"intent":"stock_check","order_id":null,"phone":null}
+  step 1: check_stock({'query': 'áo thun basic trắng size L'}) -> {"ok": true, "results": [{"sku": "TSHIRT-WHT-L", "name": "Áo thun basic trắng", "size": "L", "color": "trắng", "stock": 0, "price": 179000}]}
+  -> [answer, 2 bước] Áo thun basic trắng size L hiện **hết hàng** rồi ạ (giá 179.000đ).
+
+Bạn có muốn mình kiểm tra các size khác hoặc màu khác không ạ?
+
+=== Câu 3: Kiểm tra giúp mình đơn BN9999 với.
+  intent: {"intent":"order_status","order_id":"BN9999","phone":null}
+  step 1: track_order({'order_id': 'BN9999'}) -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  -> [answer, 2 bước] Mình không tìm thấy đơn **BN9999** ạ. Bạn kiểm tra lại mã đơn giúp mình nhé (đúng định dạng BN + 4 số). Nếu vẫn không ra thì mình sẽ chuyển cho nhân viên hỗ trợ trực tiếp.
+

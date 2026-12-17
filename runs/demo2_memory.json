@@ -1,0 +1,26 @@
+{
+  "0912345678": {
+    "last_order": {
+      "value": "BN1024",
+      "source": "chat s1",
+      "date": "2026-12-15"
+    },
+    "last_intent": {
+      "value": "order_status",
+      "source": "chat s1",
+      "date": "2026-12-15"
+    },
+    "size_preference": {
+      "value": "L",
+      "source": "chat s2",
+      "date": "2026-12-17"
+    }
+  },
+  "0900111222": {
+    "last_intent": {
+      "value": "order_status",
+      "source": "chat s3",
+      "date": "2026-12-17"
+    }
+  }
+}

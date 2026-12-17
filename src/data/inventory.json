@@ -1,0 +1,6 @@
+{
+  "TSHIRT-WHT-M": {"name": "Áo thun basic trắng", "size": "M", "color": "trắng", "stock": 25, "price": 179000},
+  "TSHIRT-WHT-L": {"name": "Áo thun basic trắng", "size": "L", "color": "trắng", "stock": 0, "price": 179000},
+  "JEAN-BLU-30": {"name": "Quần jean xanh", "size": "30", "color": "xanh", "stock": 7, "price": 450000},
+  "DRESS-RED-S": {"name": "Váy đỏ dáng xoè", "size": "S", "color": "đỏ", "stock": 3, "price": 520000}
+}

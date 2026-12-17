@@ -1,0 +1,10 @@
+[
+  {
+    "ticket_id": "TK0001",
+    "order_id": "BN1031",
+    "kind": "exchange",
+    "reason": "đổi áo sang size L",
+    "status": "open",
+    "created": "2026-12-17"
+  }
+]

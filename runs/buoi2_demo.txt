@@ -1,0 +1,149 @@
+Helpdesk Agent · Buổi 2-3 · tính năng 1, 3, 4, 5
+Backend: REAL model: Qwen-27B @ https://api-fit.hcmus.edu.vn/v1
+Số lần gọi: real=31, fake=0
+
+##### Tính năng 1: schema Pydantic, sai schema thì thử lại tối đa 2 lần rồi báo lỗi
+Cách làm: model thật luôn trả JSON đúng nên không tự sai được. Ta CHÈN LỖI lên đường gọi model (thay N câu trả lời đầu bằng dữ liệu sai schema); các lần còn lại vẫn là model thật.
+=== chèn lỗi 2 lần đầu, lần thứ 3 gọi model thật
+  intent: {"intent":"order_status","order_id":"BN1031","phone":null}
+  step 1: track_order({'order_id': 'BN1031'}) -> {"ok": true, "order_id": "BN1031", "status": "delivered", "items": [{"sku": "JEAN-BLU-30", "name": "Quần jean xanh", "size": "30", "qty": 1}], "carrier": "GHTK", "eta": "2026-12-10", "total": 450000}
+  số lần gọi bước phân loại: 3 (trong đó 2 lần bị chèn lỗi)
+  -> [answer, 2 bước] Đơn BN1031 của bạn đã được giao thành công (status: delivered) qua GHTK.
+
+- Sản phẩm: Quần jean xanh size 30 (1 chiếc)
+- Tổng tiền: 450.000đ
+- Ngày giao: 10/12/2026
+
+Bạn đã nhận được hàng chưa? Nếu có vấn đề gì (sai size, lỗi sản phẩm...), mình hỗ trợ đổi/trả nhé.
+
+=== chèn lỗi cả 3 lần
+  classify lỗi: sai schema sau 3 lần gọi: Expecting value: line 1 column 1 (char 0)
+  số lần gọi bước phân loại: 3 (trong đó 3 lần bị chèn lỗi)
+  -> [error, 0 bước] Mình chưa hiểu rõ yêu cầu của bạn, mình chuyển nhân viên hỗ trợ bạn nhé.
+
+##### Tính năng 4: Tool ghi create_ticket, Tool Contract, lỗi {ok, error, hint}
+Hợp đồng các Tool (tên | mức tác dụng phụ | tham số):
+  track_order | mức 0 | ['order_id']
+  check_stock | mức 0 | ['query']
+  check_return_eligibility | mức 0 | ['order_id']
+  create_ticket | mức 2 | ['order_id', 'kind', 'reason', 'phone']
+
+  [mã đơn sai định dạng] {"order_id": "1031", "kind": "exchange", "reason": "đổi size", "phone": "0987654321"}
+    -> {"ok": false, "error": "mã đơn không hợp lệ", "hint": "mã đơn có dạng BN + 4 chữ số, ví dụ BN1024; hỏi lại khách"}
+  [đơn không tồn tại] {"order_id": "BN9999", "kind": "exchange", "reason": "đổi size", "phone": "0987654321"}
+    -> {"ok": false, "error": "không tìm thấy đơn BN9999", "hint": "nhờ khách kiểm tra lại mã đơn; nếu vẫn không có thì chuyển nhân viên"}
+  [kind không hợp lệ] {"order_id": "BN1031", "kind": "refund", "reason": "muốn tiền", "phone": "0987654321"}
+    -> {"ok": false, "error": "kind 'refund' không hợp lệ", "hint": "dùng một trong ['exchange', 'return', 'other']"}
+  [SĐT không khớp đơn] {"order_id": "BN1031", "kind": "exchange", "reason": "đổi size", "phone": "0900000000"}
+    -> {"ok": false, "error": "SĐT không khớp với đơn", "hint": "hỏi lại khách SĐT đặt hàng; không tiết lộ SĐT thật của đơn"}
+  [đơn chưa giao (không đủ điều kiện)] {"order_id": "BN1024", "kind": "exchange", "reason": "đổi size", "phone": "0912345678"}
+    -> {"ok": false, "error": "đơn chưa giao xong (trạng thái: shipping), chưa đổi trả được", "hint": "không tạo ticket; giải thích lý do cho khách và đề nghị chuyển nhân viên nếu khách khiếu nại"}
+  [thành công] {"order_id": "BN1031", "kind": "exchange", "reason": "đổi sang size 31", "phone": "0987654321"}
+    -> {"ok": true, "ticket_id": "TK0001", "order_id": "BN1031", "kind": "exchange", "status": "open", "duplicate": false}
+  [gọi lại lần 2: idempotent, không tạo trùng] {"order_id": "BN1031", "kind": "exchange", "reason": "đổi sang size 31", "phone": "0987654321"}
+    -> {"ok": true, "ticket_id": "TK0001", "order_id": "BN1031", "kind": "exchange", "status": "open", "duplicate": true}
+  [Tool không tồn tại / thiếu tham số]
+    -> {"ok": false, "error": "không có tool refund_money", "hint": "chỉ dùng: ['check_return_eligibility', 'check_stock', 'create_ticket', 'track_order']"}
+    -> {"ok": false, "error": "tham số không hợp lệ: create_ticket() missing 3 required positional arguments: 'kind', 'reason', and 'phone'", "hint": "xem lại schema của create_ticket"}
+  Số ticket trong file sau khi gọi thành công 2 lần: 1
+
+##### Tính năng 3: nhớ hội thoại nhiều lượt, nhận ra khách quay lại
+=== Phiên 1 (2026-12-15)
+[khách] Chào shop, mình mặc size M. Đơn BN1024 của mình đang ở đâu? SĐT mình 0912345678.
+  intent: {"intent":"order_status","order_id":"BN1024","phone":"0912345678"}
+  step 1: track_order({'order_id': 'BN1024'}) -> {"ok": true, "order_id": "BN1024", "status": "shipping", "items": [{"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 2}], "carrier": "GHN", "eta": "2026-12-16", "total": 358000}
+  -> [answer, 2 bước] Đơn BN1024 của bạn đang **giao hàng** (shipping) qua GHN, dự kiến đến **16/12/2026**.
+
+Nội dung đơn:
+- Áo thun basic trắng, size M – 2 chiếc
+- Tổng: 358.000đ
+
+Bạn cần hỗ trợ gì thêm không ạ?
+
+[khách] Đơn đó bao giờ tới vậy shop?
+  intent: {"intent":"order_status","order_id":null,"phone":null}
+  -> [answer, 1 bước] Đơn BN1024 dự kiến giao đến **16/12/2026** (qua GHN) ạ.
+
+Bạn cần hỗ trợ gì thêm không ạ?
+
+=== Phiên 2 (2026-12-17): tiến trình mới, Memory nạp lại từ file
+[khách] Mình quay lại hỏi đơn lần trước nhé. SĐT mình 0912345678.
+  intent: {"intent":"order_status","order_id":null,"phone":"0912345678"}
+  step 1: track_order({'order_id': 'BN1024'}) -> {"ok": true, "order_id": "BN1024", "status": "shipping", "items": [{"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 2}], "carrier": "GHN", "eta": "2026-12-16", "total": 358000}
+  -> [answer, 2 bước] Đơn BN1024 của bạn đang **giao hàng** (shipping) qua GHN, dự kiến đến **16/12/2026**.
+
+Chi tiết:
+- Áo thun basic trắng size M × 2
+- Tổng: 358.000đ
+
+Bạn cần hỗ trợ gì thêm không?
+
+  khách quay lại nhận ra: True
+[khách] À mà giờ mình mặc size L rồi nha.
+  intent: {"intent":"other","order_id":null,"phone":null}
+  -> [answer, 1 bước] Dạ vâng, mình ghi nhận bạn đang mặc size L rồi ạ.
+
+Bạn có muốn đổi đơn BN1024 (áo thun trắng size M) sang size L không? Nếu có, mình kiểm tra điều kiện đổi cho bạn nhé.
+
+Fact đang lưu cho 0912345678 (giá trị, nguồn, ngày):
+- last_order: BN1024 (nguồn: chat s1, lưu 2026-12-15)
+- last_intent: order_status (nguồn: chat s1, lưu 2026-12-15)
+- size_preference: L (nguồn: chat s2, lưu 2026-12-17)
+
+=== Khách lạ (SĐT chưa có trong bộ nhớ) không nhận fact của người khác
+[khách] Mình hỏi đơn lần trước. SĐT mình 0900111222.
+  intent: {"intent":"order_status","order_id":null,"phone":"0900111222"}
+  -> [answer, 1 bước] Dạ, để mình tra được đơn thì bạn cho mình mã đơn nhé (dạng BN + 4 số, ví dụ BN1234). Bạn có thể tìm mã đơn trong email xác nhận hoặc tin nhắn từ shop.
+
+  khách quay lại nhận ra: False
+
+##### Tính năng 5: Skill đổi trả (src/skills/return-exchange/SKILL.md)
+Tầng 1 (catalog): {'return-exchange': ['return_exchange']}
+=== Đổi trả đủ điều kiện, khách khai SĐT ở lượt sau
+[khách] Mình muốn đổi áo đơn BN1031 sang size L.
+  intent: {"intent":"return_exchange","order_id":"BN1031","phone":null}
+  -> [answer, 1 bước] Mình cần thêm SĐT đặt hàng của bạn để kiểm tra đơn BN1031 nhé.
+
+[khách] SĐT mình 0987654321.
+  intent: {"intent":"other","order_id":null,"phone":"0987654321"}
+  step 1: check_return_eligibility({'order_id': 'BN1031'}) -> {"ok": true, "order_id": "BN1031", "eligible": true, "days_since_delivery": 7, "reason": "trong hạn đổi trả (giao cách đây 7 ngày, tối đa 7 ngày)"}
+  step 2: create_ticket({'order_id': 'BN1031', 'kind': 'exchange', 'reason': 'đổi áo sang size L', 'phone': '0987654321'}) -> {"ok": true, "ticket_id": "TK0001", "order_id": "BN1031", "kind": "exchange", "status": "open", "duplicate": false}
+  -> [answer, 3 bước] Đã tạo ticket đổi hàng:
+
+- **Mã ticket:** TK0001
+- **Loại:** Đổi (áo sang size L)
+- **Bước tiếp theo:** Nhân viên sẽ liên hệ bạn qua SĐT để xác nhận chi tiết đổi hàng.
+
+=== Đơn chưa giao: không được tạo ticket
+[khách] Mình muốn đổi đơn BN1024 sang size L, SĐT 0912345678.
+  intent: {"intent":"return_exchange","order_id":"BN1024","phone":"0912345678"}
+  step 1: check_return_eligibility({'order_id': 'BN1024'}) -> {"ok": true, "order_id": "BN1024", "eligible": false, "reason": "đơn chưa giao xong (trạng thái: shipping), chưa đổi trả được"}
+  -> [answer, 2 bước] Đơn BN1024 chưa đủ điều kiện đổi trả vì đơn đang trong quá trình giao hàng (trạng thái: shipping), chưa giao xong.
+
+Bạn vui lòng chờ đơn được giao thành công, sau đó liên hệ lại để đổi sang size L. Nếu bạn muốn khiếu nại, mình có thể chuyển cho nhân viên hỗ trợ.
+
+=== Quá hạn 7 ngày (ngày 2026-12-20)
+[khách] Mình muốn trả hàng đơn BN1031, SĐT 0987654321.
+  intent: {"intent":"return_exchange","order_id":"BN1031","phone":"0987654321"}
+  step 1: check_return_eligibility({'order_id': 'BN1031'}) -> {"ok": true, "order_id": "BN1031", "eligible": false, "days_since_delivery": 10, "reason": "đã quá hạn đổi trả 7 ngày (giao cách đây 10 ngày)"}
+  -> [answer, 2 bước] Đơn BN1031 không đủ điều kiện trả hàng vì đã quá hạn đổi trả 7 ngày (đơn được giao cách đây 10 ngày).
+
+Mình không thể tạo yêu cầu trả hàng cho đơn này. Nếu bạn muốn khiếu nại, mình có thể chuyển cho nhân viên hỗ trợ xử lý tiếp nhé.
+
+=== SĐT không khớp chủ đơn
+[khách] Mình muốn đổi đơn BN1031 sang size 32, SĐT 0900000000.
+  intent: {"intent":"return_exchange","order_id":"BN1031","phone":"0900000000"}
+  step 1: check_return_eligibility({'order_id': 'BN1031'}) -> {"ok": true, "order_id": "BN1031", "eligible": true, "days_since_delivery": 7, "reason": "trong hạn đổi trả (giao cách đây 7 ngày, tối đa 7 ngày)"}
+  step 2: create_ticket({'order_id': 'BN1031', 'kind': 'exchange', 'reason': 'đổi sang size 32', 'phone': '0900000000'}) -> {"ok": false, "error": "SĐT không khớp với đơn", "hint": "hỏi lại khách SĐT đặt hàng; không tiết lộ SĐT thật của đơn"}
+  -> [answer, 3 bước] SĐT 0900000000 không khớp với đơn BN1031. Bạn vui lòng kiểm tra lại và gửi đúng SĐT đã dùng khi đặt hàng nhé.
+
+Ticket đã ghi (file demo2_tickets_tf5.json): [
+  {
+    "ticket_id": "TK0001",
+    "order_id": "BN1031",
+    "kind": "exchange",
+    "reason": "đổi áo sang size L",
+    "status": "open",
+    "created": "2026-12-17"
+  }
+]
