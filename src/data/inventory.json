@@ -2,5 +2,17 @@
   "TSHIRT-WHT-M": {"name": "Áo thun basic trắng", "size": "M", "color": "trắng", "stock": 25, "price": 179000},
   "TSHIRT-WHT-L": {"name": "Áo thun basic trắng", "size": "L", "color": "trắng", "stock": 0, "price": 179000},
   "JEAN-BLU-30": {"name": "Quần jean xanh", "size": "30", "color": "xanh", "stock": 7, "price": 450000},
-  "DRESS-RED-S": {"name": "Váy đỏ dáng xoè", "size": "S", "color": "đỏ", "stock": 3, "price": 520000}
+  "DRESS-RED-S": {"name": "Váy đỏ dáng xoè", "size": "S", "color": "đỏ", "stock": 3, "price": 520000},
+  "TSHIRT-WHT-S": {"name": "Áo thun basic trắng", "size": "S", "color": "trắng", "stock": 14, "price": 179000},
+  "TSHIRT-BLK-M": {"name": "Áo thun basic đen", "size": "M", "color": "đen", "stock": 18, "price": 179000},
+  "TSHIRT-BLK-L": {"name": "Áo thun basic đen", "size": "L", "color": "đen", "stock": 9, "price": 179000},
+  "JEAN-BLU-29": {"name": "Quần jean xanh", "size": "29", "color": "xanh", "stock": 5, "price": 450000},
+  "JEAN-BLU-31": {"name": "Quần jean xanh", "size": "31", "color": "xanh", "stock": 11, "price": 450000},
+  "JEAN-BLK-32": {"name": "Quần jean đen", "size": "32", "color": "đen", "stock": 0, "price": 460000},
+  "DRESS-RED-M": {"name": "Váy đỏ dáng xoè", "size": "M", "color": "đỏ", "stock": 6, "price": 520000},
+  "DRESS-BGE-L": {"name": "Váy be dáng xoè", "size": "L", "color": "be", "stock": 0, "price": 520000},
+  "SHIRT-BLU-M": {"name": "Áo sơ mi xanh nhạt", "size": "M", "color": "xanh nhạt", "stock": 12, "price": 320000},
+  "HOODIE-GRY-L": {"name": "Áo hoodie xám", "size": "L", "color": "xám", "stock": 8, "price": 490000},
+  "SKIRT-BLK-S": {"name": "Chân váy đen chữ A", "size": "S", "color": "đen", "stock": 10, "price": 290000},
+  "JACKET-BRN-M": {"name": "Áo khoác kaki nâu", "size": "M", "color": "nâu", "stock": 4, "price": 650000}
 }

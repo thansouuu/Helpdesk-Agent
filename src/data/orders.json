@@ -7,5 +7,92 @@
              "carrier": "GHTK", "eta": "2026-12-10", "total": 450000},
   "BN1042": {"customer": "Lê Minh Châu", "phone": "0905111222", "status": "processing",
              "items": [{"sku": "DRESS-RED-S", "name": "Váy đỏ dáng xoè", "size": "S", "qty": 1}],
-             "carrier": null, "eta": "2026-12-18", "total": 520000}
+             "carrier": null, "eta": "2026-12-18", "total": 520000},
+  "BN1045": {"customer": "Phạm Quốc Bảo", "phone": "0913445566", "status": "processing",
+             "items": [
+               {"sku": "TSHIRT-BLK-M", "name": "Áo thun basic đen", "size": "M", "qty": 1},
+               {"sku": "JEAN-BLU-31", "name": "Quần jean xanh", "size": "31", "qty": 1}
+             ],
+             "carrier": null, "eta": "2026-12-19", "total": 629000},
+  "BN1048": {"customer": "Hoàng Ngọc Lan", "phone": "0982334455", "status": "processing",
+             "items": [{"sku": "DRESS-RED-M", "name": "Váy đỏ dáng xoè", "size": "M", "qty": 1}],
+             "carrier": null, "eta": "2026-12-20", "total": 520000},
+  "BN1051": {"customer": "Vũ Đức Thịnh", "phone": "0974112233", "status": "processing",
+             "items": [{"sku": "HOODIE-GRY-L", "name": "Áo hoodie xám", "size": "L", "qty": 2}],
+             "carrier": null, "eta": "2026-12-19", "total": 980000},
+  "BN1054": {"customer": "Đặng Thu Hà", "phone": "0938221144", "status": "processing",
+             "items": [
+               {"sku": "SKIRT-BLK-S", "name": "Chân váy đen chữ A", "size": "S", "qty": 1},
+               {"sku": "SHIRT-BLU-M", "name": "Áo sơ mi xanh nhạt", "size": "M", "qty": 1}
+             ],
+             "carrier": null, "eta": "2026-12-21", "total": 610000},
+  "BN1057": {"customer": "Bùi Minh Tuấn", "phone": "0918556677", "status": "shipping",
+             "items": [{"sku": "JACKET-BRN-M", "name": "Áo khoác kaki nâu", "size": "M", "qty": 1}],
+             "carrier": "GHN", "eta": "2026-12-18", "total": 650000},
+  "BN1060": {"customer": "Ngô Thanh Tâm", "phone": "0965778899", "status": "shipping",
+             "items": [
+               {"sku": "TSHIRT-WHT-S", "name": "Áo thun basic trắng", "size": "S", "qty": 2},
+               {"sku": "SKIRT-BLK-S", "name": "Chân váy đen chữ A", "size": "S", "qty": 1}
+             ],
+             "carrier": "GHTK", "eta": "2026-12-18", "total": 648000},
+  "BN1063": {"customer": "Lý Gia Huy", "phone": "0909332211", "status": "shipping",
+             "items": [{"sku": "JEAN-BLU-29", "name": "Quần jean xanh", "size": "29", "qty": 1}],
+             "carrier": "ViettelPost", "eta": "2026-12-19", "total": 450000},
+  "BN1066": {"customer": "Đỗ Khánh Linh", "phone": "0945667788", "status": "shipping",
+             "items": [
+               {"sku": "DRESS-RED-S", "name": "Váy đỏ dáng xoè", "size": "S", "qty": 1},
+               {"sku": "TSHIRT-BLK-M", "name": "Áo thun basic đen", "size": "M", "qty": 1}
+             ],
+             "carrier": "GHN", "eta": "2026-12-17", "total": 699000},
+  "BN1069": {"customer": "Trương Hải Nam", "phone": "0916998877", "status": "delivered",
+             "items": [{"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 1}],
+             "carrier": "GHN", "eta": "2026-12-15", "total": 179000},
+  "BN1072": {"customer": "Phan Thị Mai", "phone": "0978443322", "status": "delivered",
+             "items": [
+               {"sku": "DRESS-RED-M", "name": "Váy đỏ dáng xoè", "size": "M", "qty": 1},
+               {"sku": "SHIRT-BLU-M", "name": "Áo sơ mi xanh nhạt", "size": "M", "qty": 1}
+             ],
+             "carrier": "GHTK", "eta": "2026-12-14", "total": 840000},
+  "BN1075": {"customer": "Võ Quang Vinh", "phone": "0933554411", "status": "delivered",
+             "items": [
+               {"sku": "HOODIE-GRY-L", "name": "Áo hoodie xám", "size": "L", "qty": 1},
+               {"sku": "JEAN-BLU-31", "name": "Quần jean xanh", "size": "31", "qty": 1}
+             ],
+             "carrier": "ViettelPost", "eta": "2026-12-12", "total": 940000},
+  "BN1078": {"customer": "Dương Thảo Vy", "phone": "0988112299", "status": "delivered",
+             "items": [{"sku": "SKIRT-BLK-S", "name": "Chân váy đen chữ A", "size": "S", "qty": 2}],
+             "carrier": "GHN", "eta": "2026-12-16", "total": 580000},
+  "BN1081": {"customer": "Nguyễn Hữu Phước", "phone": "0917223344", "status": "delivered",
+             "items": [{"sku": "JACKET-BRN-M", "name": "Áo khoác kaki nâu", "size": "M", "qty": 1}],
+             "carrier": "J&T", "eta": "2026-12-13", "total": 650000},
+  "BN1084": {"customer": "Cao Ngọc Diệp", "phone": "0961887766", "status": "delivered",
+             "items": [
+               {"sku": "TSHIRT-BLK-L", "name": "Áo thun basic đen", "size": "L", "qty": 1},
+               {"sku": "JEAN-BLU-30", "name": "Quần jean xanh", "size": "30", "qty": 1}
+             ],
+             "carrier": "GHTK", "eta": "2026-12-11", "total": 629000},
+  "BN1087": {"customer": "Tạ Quang Khải", "phone": "0942119988", "status": "delivered",
+             "items": [
+               {"sku": "SHIRT-BLU-M", "name": "Áo sơ mi xanh nhạt", "size": "M", "qty": 2},
+               {"sku": "TSHIRT-WHT-M", "name": "Áo thun basic trắng", "size": "M", "qty": 1}
+             ],
+             "carrier": "GHN", "eta": "2026-12-17", "total": 819000},
+  "BN1090": {"customer": "Lâm Bảo Trâm", "phone": "0914776655", "status": "delivered",
+             "items": [{"sku": "DRESS-RED-S", "name": "Váy đỏ dáng xoè", "size": "S", "qty": 1}],
+             "carrier": "GHTK", "eta": "2026-12-09", "total": 520000},
+  "BN1093": {"customer": "Mai Anh Dũng", "phone": "0973665544", "status": "delivered",
+             "items": [
+               {"sku": "JEAN-BLU-31", "name": "Quần jean xanh", "size": "31", "qty": 1},
+               {"sku": "TSHIRT-BLK-M", "name": "Áo thun basic đen", "size": "M", "qty": 1}
+             ],
+             "carrier": "ViettelPost", "eta": "2026-12-05", "total": 629000},
+  "BN1096": {"customer": "Hà Phương Uyên", "phone": "0939889900", "status": "delivered",
+             "items": [{"sku": "DRESS-BGE-L", "name": "Váy be dáng xoè", "size": "L", "qty": 1}],
+             "carrier": "GHN", "eta": "2026-12-01", "total": 520000},
+  "BN1099": {"customer": "Chu Văn Kiên", "phone": "0985224466", "status": "delivered",
+             "items": [
+               {"sku": "JEAN-BLK-32", "name": "Quần jean đen", "size": "32", "qty": 1},
+               {"sku": "JACKET-BRN-M", "name": "Áo khoác kaki nâu", "size": "M", "qty": 1}
+             ],
+             "carrier": "GHTK", "eta": "2026-11-25", "total": 1110000}
 }
