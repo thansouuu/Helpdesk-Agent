@@ -8,3 +8,7 @@ demo_agentic_engineering/
 # trạng thái ghi lúc chạy (ticket, bộ nhớ khách)
 src/data/tickets.json
 src/data/memory.json
+
+# sql chứa refund checkpoints
+src/data/refund_checkpoints.sqlite*
+src/data/refunds.json

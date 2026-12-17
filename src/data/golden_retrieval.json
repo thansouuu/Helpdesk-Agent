@@ -1,0 +1,50 @@
+[
+  {
+    "id": "G1",
+    "question": "Hàng xả kho FINAL-SALE có được đổi trả không shop?",
+    "gold_chunk": "return_policy#1",
+    "topic": "return_policy"
+  },
+  {
+    "id": "G2",
+    "question": "Hoàn tiền sau khi nhân viên duyệt thì mấy ngày mình nhận lại được tiền?",
+    "gold_chunk": "return_policy#2",
+    "topic": "return_policy"
+  },
+  {
+    "id": "G3",
+    "question": "Ship hàng về Đà Nẵng mất mấy ngày và phí bao nhiêu?",
+    "gold_chunk": "shipping_policy#0",
+    "topic": "shipping_policy"
+  },
+  {
+    "id": "G4",
+    "question": "Đơn hàng bao nhiêu tiền thì được miễn phí vận chuyển?",
+    "gold_chunk": "shipping_policy#1",
+    "topic": "shipping_policy"
+  },
+  {
+    "id": "G5",
+    "question": "Shop có mã giảm giá nào cho đơn hàng đầu tiên không?",
+    "gold_chunk": "promotion_policy#0",
+    "topic": "promotion_policy"
+  },
+  {
+    "id": "G6",
+    "question": "Mình nặng 55kg cao 1m62 thì mặc áo thun basic size gì vừa?",
+    "gold_chunk": "size_guide#0",
+    "topic": "size_guide"
+  },
+  {
+    "id": "G7",
+    "question": "Sản phẩm bị bung đường may hoặc hỏng khóa kéo có được bảo hành không?",
+    "gold_chunk": "warranty_care#0",
+    "topic": "warranty_care"
+  },
+  {
+    "id": "G8",
+    "question": "Shop có xuất hóa đơn VAT điện tử không và cần gửi thông tin trong bao lâu?",
+    "gold_chunk": "payment_faq#1",
+    "topic": "payment_faq"
+  }
+]

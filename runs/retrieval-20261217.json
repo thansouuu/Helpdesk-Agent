@@ -1,0 +1,286 @@
+{
+  "feature": "TF6_RAG_citations",
+  "timestamp": "2026-12-17T15:25:44",
+  "backend": "REAL model: Qwen-27B @ https://api-fit.hcmus.edu.vn/v1",
+  "real_calls": 8,
+  "fake_calls": 0,
+  "dense_method": "hashed-char-ngram+bigram-l2",
+  "corpus": {
+    "num_docs": 6,
+    "num_chunks": 18,
+    "docs": [
+      "payment_faq",
+      "promotion_policy",
+      "return_policy",
+      "shipping_policy",
+      "size_guide",
+      "warranty_care"
+    ]
+  },
+  "golden_size": 8,
+  "metrics": {
+    "recall@1": {
+      "bm25": {
+        "hits": 8,
+        "total": 8,
+        "rate": 1.0
+      },
+      "dense": {
+        "hits": 6,
+        "total": 8,
+        "rate": 0.75
+      },
+      "hybrid": {
+        "hits": 7,
+        "total": 8,
+        "rate": 0.875
+      }
+    },
+    "recall@3": {
+      "bm25": {
+        "hits": 8,
+        "total": 8,
+        "rate": 1.0
+      },
+      "dense": {
+        "hits": 8,
+        "total": 8,
+        "rate": 1.0
+      },
+      "hybrid": {
+        "hits": 8,
+        "total": 8,
+        "rate": 1.0
+      }
+    }
+  },
+  "citation_check_summary": {
+    "passed": 8,
+    "total": 8,
+    "rate": 1.0
+  },
+  "citation_unit_checks": [
+    {
+      "test": "hop_le_day_du_trich_dan",
+      "expected_ok": true,
+      "actual_ok": true,
+      "passed": true,
+      "reason": "OK"
+    },
+    {
+      "test": "trich_dan_bia_khong_ton_tai",
+      "expected_ok": false,
+      "actual_ok": false,
+      "passed": true,
+      "reason": "trích dẫn không có trong tài liệu đã truy hồi: ['fake_policy#9']"
+    },
+    {
+      "test": "thieu_trich_dan_o_mot_y_chinh",
+      "expected_ok": false,
+      "actual_ok": false,
+      "passed": true,
+      "reason": "có 1 ý chính thiếu trích dẫn [doc#n]"
+    },
+    {
+      "test": "khong_co_trich_dan_nao",
+      "expected_ok": false,
+      "actual_ok": false,
+      "passed": true,
+      "reason": "câu trả lời không có bất kỳ trích dẫn [doc#n] nào"
+    },
+    {
+      "test": "tu_choi_hop_le_khi_khong_co_thong_tin",
+      "expected_ok": true,
+      "actual_ok": true,
+      "passed": true,
+      "reason": "từ chối trả lời hợp lệ do tài liệu không có thông tin"
+    }
+  ],
+  "cases": [
+    {
+      "id": "G1",
+      "question": "Hàng xả kho FINAL-SALE có được đổi trả không shop?",
+      "gold_chunk": "return_policy#1",
+      "retrieved_top3": [
+        "return_policy#0",
+        "return_policy#1",
+        "promotion_policy#1"
+      ],
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "answer": "Các sản phẩm xả kho gắn nhãn FINAL-SALE không áp dụng đổi trả hoặc hoàn tiền [return_policy#1].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "return_policy#1"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G2",
+      "question": "Hoàn tiền sau khi nhân viên duyệt thì mấy ngày mình nhận lại được tiền?",
+      "gold_chunk": "return_policy#2",
+      "retrieved_top3": [
+        "return_policy#2",
+        "warranty_care#0",
+        "return_policy#1"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Sau khi yêu cầu hoàn tiền được duyệt và shop nhận lại hàng nguyên vẹn, tiền hoàn sẽ được chuyển về phương thức thanh toán ban đầu của khách trong vòng 3 đến 5 ngày làm việc [return_policy#2].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "return_policy#2"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G3",
+      "question": "Ship hàng về Đà Nẵng mất mấy ngày và phí bao nhiêu?",
+      "gold_chunk": "shipping_policy#0",
+      "retrieved_top3": [
+        "shipping_policy#0",
+        "warranty_care#0",
+        "payment_faq#2"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Đơn hàng giao đi Đà Nẵng mất từ 3 đến 5 ngày làm việc với phí vận chuyển là 35.000đ [shipping_policy#0].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "shipping_policy#0"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G4",
+      "question": "Đơn hàng bao nhiêu tiền thì được miễn phí vận chuyển?",
+      "gold_chunk": "shipping_policy#1",
+      "retrieved_top3": [
+        "shipping_policy#1",
+        "shipping_policy#0",
+        "return_policy#1"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Đơn hàng có tổng giá trị từ 500.000đ trở lên sẽ được miễn phí vận chuyển toàn quốc [shipping_policy#1].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "shipping_policy#1"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G5",
+      "question": "Shop có mã giảm giá nào cho đơn hàng đầu tiên không?",
+      "gold_chunk": "promotion_policy#0",
+      "retrieved_top3": [
+        "promotion_policy#0",
+        "promotion_policy#1",
+        "promotion_policy#2"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Có, khách hàng đặt đơn đầu tiên tại Bông Nhỏ Shop có thể nhập mã WELCOME10 để được giảm 10% giá trị đơn hàng, mức giảm tối đa 50.000đ, áp dụng cho đơn từ 200.000đ trở lên [promotion_policy#0].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "promotion_policy#0"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G6",
+      "question": "Mình nặng 55kg cao 1m62 thì mặc áo thun basic size gì vừa?",
+      "gold_chunk": "size_guide#0",
+      "retrieved_top3": [
+        "size_guide#0",
+        "size_guide#1",
+        "warranty_care#2"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Với cân nặng 55kg và chiều cao 1m62, bạn nên chọn size M cho áo thun basic vì size này phù hợp với người nặng 50–60kg và cao 1m58–1m68 [size_guide#0].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "size_guide#0"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G7",
+      "question": "Sản phẩm bị bung đường may hoặc hỏng khóa kéo có được bảo hành không?",
+      "gold_chunk": "warranty_care#0",
+      "retrieved_top3": [
+        "warranty_care#0",
+        "warranty_care#1",
+        "return_policy#0"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Có, Bông Nhỏ Shop bảo hành miễn phí các lỗi kỹ thuật như bung đường may hoặc hỏng khóa kéo trong vòng 30 ngày kể từ ngày khách nhận hàng [warranty_care#0].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "warranty_care#0"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    },
+    {
+      "id": "G8",
+      "question": "Shop có xuất hóa đơn VAT điện tử không và cần gửi thông tin trong bao lâu?",
+      "gold_chunk": "payment_faq#1",
+      "retrieved_top3": [
+        "payment_faq#1",
+        "payment_faq#2",
+        "warranty_care#1"
+      ],
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "answer": "Shop có hỗ trợ xuất hóa đơn VAT điện tử cho cả khách hàng cá nhân và doanh nghiệp [payment_faq#1]. Khách hàng cần gửi đầy đủ thông tin (tên đơn vị, mã số thuế, địa chỉ, email) trong vòng 24 giờ kể từ lúc đặt hàng [payment_faq#1].",
+      "citation_check": {
+        "ok": true,
+        "cited": [
+          "payment_faq#1",
+          "payment_faq#1"
+        ],
+        "invalid_citations": [],
+        "uncited_claims": [],
+        "abstained": false,
+        "reason": "OK"
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import re
 
 from pydantic import ValidationError
 
+import rag
 import skill_loader
 import tools
 import tracelog as trace
@@ -226,7 +227,7 @@ def _remember(session: Session, question: str, intent: IntentResult, intent_name
 
 # ---------------------------------------------------------------- tính năng 2: vòng lặp agent
 def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_MAX_REPEATS, fake=fake_agent, log=print,
-        session: Session | None = None, fake_cls=fake_classify) -> dict:
+        session: Session | None = None, fake_cls=fake_classify, approve_fn=None) -> dict:
     """Chạy một lượt. Trả về {answer, stop, steps, intent, returning, ticket_id}."""
     session = session or Session()
     trace.log("turn_start", session=session.name, question=question)
@@ -249,12 +250,18 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
         intent_name = session.last_intent
     session.last_intent = intent_name
     system = _build_system(session, intent_name)
+    system += ("\nKhi trả lời chính sách từ Tool search_policy, CHỈ dựa vào các đoạn đã truy hồi "
+               "và BẮT BUỘC gắn mã [doc#n] (ví dụ [shipping_policy#0]) vào cuối mỗi ý chính.")
     messages = [{"role": "system", "content": system}, *session.history,
                 {"role": "user", "content": question}]
 
     checks = skill_loader.post_checks()
     seen: dict[str, int] = {}
     ticket_id = None
+    policy_hits: list[dict] = []
+    citation_check = None
+    pending_refund = None
+    refund_result = None
     result = {"answer": f"Mình chưa xử lý xong trong {budget} bước nên chưa có câu trả lời; "
                         "mình chuyển nhân viên hỗ trợ bạn.", "stop": "budget", "steps": budget}
     for step in range(1, budget + 1):                       # ngân sách bước
@@ -273,6 +280,8 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
                 stopped = True
                 break
             res = call_tool(call["name"], call["args"])
+            if call["name"] == "search_policy" and res.get("ok") and res.get("results"):
+                policy_hits.extend(res["results"])
             if call["name"] in checks and res["ok"]:                # bước kiểm của skill (script xác định)
                 skill, fields = checks[call["name"]]
                 check = skill_loader.verify(skill, *(res[f] for f in fields), env=tools.state_env())
@@ -281,6 +290,31 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
                     res = {"ok": False, "error": f"ticket không qua bước kiểm ({check})", "hint": "chuyển nhân viên"}
                 else:
                     ticket_id = res["ticket_id"]
+            if call["name"] == "request_refund" and res.get("ok") and res.get("status") == "pending_approval":
+                if approve_fn is not None:
+                    import refund_graph
+                    decision = approve_fn(res["interrupt"])
+                    res = refund_graph.resume_refund(res["thread_id"], decision)
+                    refund_result = res
+                else:
+                    pending_refund = {
+                        "thread_id": res["thread_id"],
+                        "order_id": res["order_id"],
+                        "amount": res["amount"],
+                        "interrupt": res["interrupt"],
+                    }
+                    log(f"  step {step}: {call['name']}({call['args']}) -> {json.dumps(res, ensure_ascii=False)}")
+                    trace.log("tool_call", step=step, name=call["name"], args=call["args"],
+                              side_effect=CONTRACTS.get(call["name"], {}).get("side_effect"), result=res)
+                    result = {
+                        "answer": (f"Mình đã tiếp nhận yêu cầu hoàn tiền {res['amount']:,}đ cho đơn {res['order_id']} "
+                                   f"(mã chờ duyệt: {res['thread_id']}). Yêu cầu đang tạm dừng chờ nhân viên phê duyệt; "
+                                   "mình sẽ thông báo ngay khi có kết quả."),
+                        "stop": "awaiting_approval",
+                        "steps": step,
+                    }
+                    stopped = True
+                    break
             log(f"  step {step}: {call['name']}({call['args']}) -> {json.dumps(res, ensure_ascii=False)}")
             trace.log("tool_call", step=step, name=call["name"], args=call["args"],
                       side_effect=CONTRACTS.get(call["name"], {}).get("side_effect"), result=res)
@@ -288,9 +322,34 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
         if stopped:
             break
 
+    if result["stop"] == "answer" and policy_hits:          # TF6: kiểm trích dẫn bằng code ở bước 4
+        citation_check = rag.verify_citations(result["answer"], policy_hits)
+        trace.log("citation_check", attempt=1, ok=citation_check["ok"], cited=citation_check["cited"],
+                  invalid=citation_check["invalid_citations"], reason=citation_check["reason"])
+        if not citation_check["ok"]:
+            valid_ids = ", ".join(sorted({h["id"] for h in policy_hits}))
+            messages.append({
+                "role": "user",
+                "content": (f"Câu trả lời chưa đạt kiểm tra trích dẫn ({citation_check['reason']}). "
+                            f"Hãy viết lại câu trả lời ngắn gọn: CHỈ dùng thông tin từ các đoạn đã truy hồi "
+                            f"và gắn đúng mã trong [{valid_ids}] vào cuối mỗi ý chính."),
+            })
+            fix = chat(messages, fake=fake)
+            fixed_ans = (fix.get("content") or "").strip()
+            citation_check = rag.verify_citations(fixed_ans, policy_hits)
+            trace.log("citation_check", attempt=2, ok=citation_check["ok"], cited=citation_check["cited"],
+                      invalid=citation_check["invalid_citations"], reason=citation_check["reason"])
+            if citation_check["ok"]:
+                result["answer"] = fixed_ans
+            else:
+                result["answer"] = ("Mình chưa kiểm chứng được trích dẫn chính sách cho câu trả lời này, "
+                                    "mình chuyển nhân viên hỗ trợ bạn nhé.")
+
     session.history = (session.history + [{"role": "user", "content": question},
                                           {"role": "assistant", "content": result["answer"]}])[-HISTORY_LIMIT:]
     _remember(session, question, intent, intent_name, ticket_id)
     trace.log("turn_end", stop=result["stop"], steps=result["steps"], answer=result["answer"])
-    return {**result, "intent": intent, "intent_effective": intent_name, "returning": session.returning, "ticket_id": ticket_id}
+    return {**result, "intent": intent, "intent_effective": intent_name, "returning": session.returning,
+            "ticket_id": ticket_id, "citation_check": citation_check,
+            "pending_refund": pending_refund, "refund_result": refund_result}
 

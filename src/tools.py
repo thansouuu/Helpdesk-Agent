@@ -13,6 +13,7 @@ from datetime import date
 from pathlib import Path
 
 import clock
+import rag
 from fsutil import atomic_write
 from config import ORDER_ID_PATTERN, RETURN_WINDOW_DAYS, TICKET_KINDS
 
@@ -95,6 +96,11 @@ def check_return_eligibility(order_id: str) -> dict:
               reason=f"trong hạn đổi trả (giao cách đây {days} ngày, tối đa {RETURN_WINDOW_DAYS} ngày)")
 
 
+def search_policy(query: str) -> dict:
+    """TF6: Tra cứu chính sách/FAQ của shop kèm mã trích dẫn [doc#n]. Chỉ đọc (mức 0)."""
+    return rag.search_policy(query, top_k=3)
+
+
 # ---------------------------------------------------------------- Tool ghi (mức 2)
 def _read_tickets() -> list:
     return json.loads(TICKETS.read_text(encoding="utf-8")) if TICKETS.exists() else []
@@ -122,6 +128,25 @@ def create_ticket(order_id: str, kind: str, reason: str, phone: str) -> dict:
               "reason": reason.strip(), "status": "open", "created": clock.today().isoformat()}
     atomic_write(TICKETS, json.dumps(tickets + [ticket], ensure_ascii=False, indent=2))
     return ok(ticket_id=ticket["ticket_id"], order_id=oid, kind=kind, status="open", duplicate=False)
+
+
+# ---------------------------------------------------------------- Tool ghi hoàn tiền có duyệt (mức 3)
+def request_refund(order_id: str, phone: str, reason: str) -> dict:
+    """TF7: Khởi tạo luồng hoàn tiền LangGraph, dừng tại interrupt() chờ nhân viên duyệt (mức 3)."""
+    import refund_graph
+    res = refund_graph.start_refund(order_id=order_id, phone=phone, reason=reason)
+    if res.get("ok") and res.get("status") == "pending_approval":
+        intr = res["interrupt"]
+        return ok(
+            status="pending_approval",
+            thread_id=res["thread_id"],
+            order_id=intr["order_id"],
+            amount=intr["amount"],
+            interrupt=intr,
+            message=res["message"],
+        )
+    return fail(res.get("error", "không thể khởi tạo yêu cầu hoàn tiền"),
+                res.get("hint", "chuyển nhân viên hỗ trợ"))
 
 
 # ---------------------------------------------------------------- Tool Contract
@@ -154,6 +179,22 @@ CONTRACTS = {
                        "kind": {"type": "string", "enum": list(TICKET_KINDS)},
                        "reason": {"type": "string", "description": "lý do của khách, ngắn gọn"},
                        "phone": {"type": "string", "description": "SĐT đặt hàng, 10 số bắt đầu bằng 0"}},
+    },
+    "search_policy": {
+        "fn": search_policy, "side_effect": 0,
+        "description": "Tra cứu chính sách và FAQ của shop (đổi trả, phí và thời gian giao hàng, mã giảm giá, "
+                       "hướng dẫn chọn size, bảo hành, thanh toán/VAT). Không dùng để tra tình trạng đơn hay tồn kho. "
+                       "Trả về các đoạn kèm mã [doc#n]; khi trả lời khách bắt buộc trích dẫn [doc#n] cho mỗi ý chính. Chỉ đọc.",
+        "properties": {"query": {"type": "string", "description": "nội dung hoặc từ khóa chính sách cần tra cứu"}},
+    },
+    "request_refund": {
+        "fn": request_refund, "side_effect": 3,
+        "description": "Gửi yêu cầu hoàn tiền cho đơn đã giao (mức 3, không hoàn tác, bắt buộc tạm dừng chờ nhân viên duyệt). "
+                       "Chỉ gọi sau khi check_return_eligibility cho eligible=true và đã có SĐT đặt hàng + lý do của khách. "
+                       "Không dùng để đổi size hay tạo ticket thường (dùng create_ticket). Trả trạng thái pending_approval + thread_id.",
+        "properties": {"order_id": {"type": "string", "pattern": f"^{ORDER_ID_PATTERN}$"},
+                       "phone": {"type": "string", "description": "SĐT đặt hàng, 10 số bắt đầu bằng 0"},
+                       "reason": {"type": "string", "description": "lý do khách muốn hoàn tiền, ngắn gọn"}},
     },
 }
 
