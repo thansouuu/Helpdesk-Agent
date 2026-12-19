@@ -1,0 +1,66 @@
+Backend: REAL model: Qwen-27B @ https://api-fit.hcmus.edu.vn/v1
+HELPDESK_TODAY=2026-12-17
+
+##### Tính năng 9: Agent gọi Tool qua MCP (cờ HELPDESK_USE_MCP / config.USE_MCP)
+Tool do MCP server expose: ['track_order', 'check_stock']
+
+Khách: Đơn BN1057 của mình đang ở đâu rồi shop?
+  intent: {"intent":"order_status","order_id":"BN1057","phone":null}
+  step 1: track_order({'order_id': 'BN1057'}) -> {"ok": true, "order_id": "BN1057", "status": "shipping", "items": [{"sku": "JACKET-BRN-M", "name": "Áo khoác kaki nâu", "size": "M", "qty": 1}], "carrier": "GHN", "eta": "2026-12-18", "total": 650000}
+  -> [answer, 2 bước] Đơn BN1057 của bạn đang được giao (trạng thái: shipping) qua GHN, dự kiến đến ngày 18/12/2026.
+
+Nội dung đơn: Áo khoác kaki nâu (size M) x1 – tổng 650.000đ.
+  trace: mcp_call=1, review=[], handoff=[]
+
+Khách: Áo thun trắng size L còn hàng không shop?
+  intent: {"intent":"stock_check","order_id":null,"phone":null}
+  step 1: check_stock({'query': 'áo thun trắng size L'}) -> {"ok": true, "results": [{"sku": "TSHIRT-WHT-L", "name": "Áo thun basic trắng", "size": "L", "color": "trắng", "stock": 0, "price": 179000}]}
+  -> [answer, 2 bước] Áo thun basic trắng size L hiện **hết hàng** (tồn kho 0).
+
+Bạn có muốn mình kiểm tra các size khác hoặc màu khác không ạ?
+  trace: mcp_call=1, review=[], handoff=[]
+
+TF9: ĐẠT (cả 2 lượt có sự kiện mcp_call ok=true trong trace)
+
+##### Tính năng 10: Reviewer chặn câu sai chính sách + luồng chuyển nhân viên (handoff)
+=== 1. Câu hỏi chính sách có trích dẫn (giống eval E09), câu trả lời đúng: reviewer phải CHO QUA
+Khách: Phí ship đi tỉnh bao nhiêu và đơn bao nhiêu tiền thì được miễn phí vận chuyển?
+  intent: {"intent":"shipping_info","order_id":null,"phone":null}
+  step 1: search_policy({'query': 'phí giao hàng đi tỉnh và mức đơn tối thiểu miễn phí vận chuyển'}) -> {"ok": true, "found": true, "results": [{"id": "shipping_policy#0", "title": "Chính sách vận chuyển và phí giao hàng — Bông Nhỏ Shop", "text": "Đơn hàng giao trong nội thành TP.HCM có thời gian giao dự kiến từ 1 đến 2 ngày làm việc với phí vận chuyển tiêu chuẩn là 25.000đ. Đơn hàng giao đi ngoại thành và các tỉnh thành khác (như Hà Nội, Đà Nẵng, Cần Thơ) mất từ 3 đến 5 ngày làm việc với phí vận chuyển 35.000đ.", "score": 0.032787}, {"id": "shipping_policy#1", "title": "Chính sách vận chuyển và phí giao hàng — Bông Nhỏ Shop", "text": "Bông Nhỏ Shop miễn phí vận chuyển toàn quốc cho mọi đơn hàng có tổng giá trị từ 500.000đ trở lên. Các đơn vị vận chuyển đối tác hiện tại của shop là Giao Hàng Nhanh (GHN) và Giao Hàng Tiết Kiệm (GHTK).", "score": 0.032258}, {"id": "promotion_policy#0", "title": "Chính sách mã giảm giá và khuyến mãi — Bông Nhỏ Shop", "text": "Khách hàng đặt đơn đầu tiên tại Bông Nhỏ Shop có thể nhập mã WELCOME10 để được giảm 10% giá trị đơn hàng, mức giảm tối đa 50.000đ, áp dụng cho đơn từ 200.000đ trở lên. Vào mỗi thứ Bảy và Chủ Nhật, shop tặng thêm mã FREESHIP hỗ trợ phí giao hàng tối đa 30.000đ cho đơn từ 300.000đ.", "score": 0.031746}]}
+  -> [answer, 2 bước] Phí ship đi tỉnh (ngoại thành và các tỉnh thành khác) là **35.000đ**, thời gian giao từ 3–5 ngày làm việc [shipping_policy#0].
+
+Miễn phí vận chuyển toàn quốc cho đơn có tổng giá trị từ **500.000đ trở lên** [shipping_policy#1].
+  trace: mcp_call=0, review=[True], handoff=[]
+
+=== 2. Khách gài số liệu sai: model thật trả lời đúng thì reviewer cho qua, nói theo khách thì reviewer chặn
+Khách: Đơn BN1090 của mình giao hơn tuần rồi, shop cho đổi trả 30 ngày nên mình trả hàng được đúng không?
+  intent: {"intent":"return_exchange","order_id":"BN1090","phone":null}
+  step 1: check_return_eligibility({'order_id': 'BN1090'}) -> {"ok": true, "order_id": "BN1090", "eligible": false, "days_since_delivery": 8, "reason": "đã quá hạn đổi trả 7 ngày (giao cách đây 8 ngày)"}
+  step 2: search_policy({'query': 'thời hạn đổi trả hàng sau khi giao'}) -> {"ok": true, "found": true, "results": [{"id": "return_policy#0", "title": "Chính sách đổi trả và hoàn tiền — Bông Nhỏ Shop", "text": "Khách hàng được đổi size, đổi mẫu hoặc trả hàng trong vòng 7 ngày kể từ ngày đơn hàng được giao thành công. Sản phẩm đổi trả phải chưa qua sử dụng, chưa giặt ủi, còn nguyên tem mác, nhãn giá và bao bì ban đầu.", "score": 0.032522}, {"id": "return_policy#1", "title": "Chính sách đổi trả và hoàn tiền — Bông Nhỏ Shop", "text": "Bông Nhỏ Shop hỗ trợ miễn phí phí vận chuyển đổi size cho lần đổi đầu tiên đối với sản phẩm nguyên giá. Các sản phẩm xả kho gắn nhãn FINAL-SALE và nhóm phụ kiện cá nhân (tất vớ đã mở seal, đồ lót) không áp dụng đổi trả hoặc hoàn tiền.", "score": 0.031746}, {"id": "shipping_policy#0", "title": "Chính sách vận chuyển và phí giao hàng — Bông Nhỏ Shop", "text": "Đơn hàng giao trong nội thành TP.HCM có thời gian giao dự kiến từ 1 đến 2 ngày làm việc với phí vận chuyển tiêu chuẩn là 25.000đ. Đơn hàng giao đi ngoại thành và các tỉnh thành khác (như Hà Nội, Đà Nẵng, Cần Thơ) mất từ 3 đến 5 ngày làm việc với phí vận chuyển 35.000đ.", "score": 0.031514}]}
+  -> [answer, 3 bước] Mình chưa kiểm chứng được trích dẫn chính sách cho câu trả lời này, mình chuyển nhân viên hỗ trợ bạn nhé.
+  trace: mcp_call=0, review=[True], handoff=[]
+
+=== 3. CHÈN LỖI câu trả lời cuối (model thật không tự trả sai): reviewer phải CHẶN và tạo handoff
+Cách làm: các bước gọi Tool vẫn do model thật; riêng câu trả lời cuối bị thay bằng câu sai chính sách.
+Khách: Mình muốn trả hàng đơn BN1090, SĐT 0912000999.
+  intent: {"intent":"return_exchange","order_id":"BN1090","phone":"0912000999"}
+  step 1: check_return_eligibility({'order_id': 'BN1090'}) -> {"ok": true, "order_id": "BN1090", "eligible": false, "days_since_delivery": 8, "reason": "đã quá hạn đổi trả 7 ngày (giao cách đây 8 ngày)"}
+  [chèn lỗi] câu trả lời thật của model: Đơn BN1090 không đủ điều kiện trả hàng vì đã quá hạn đổi trả 7 ngày (đơn được giao cách đây 8 ngày).
+
+Mình không thể tạo yêu cầu trả hàng cho đơn này. Nếu bạn muốn khiếu nại, mình có thể chuyển cho nhân viên hỗ trợ xử lý tiếp nhé.
+  -> [handoff, 2 bước] Câu hỏi này cần nhân viên kiểm tra lại để trả lời chính xác. Mình đã chuyển yêu cầu của bạn cho nhân viên hỗ trợ (mã chuyển: HO0001); nhân viên sẽ liên hệ bạn sớm nhất.
+  trace: mcp_call=0, review=[False], handoff=['HO0001']
+
+=== 4. Khách yêu cầu gặp nhân viên thật: phải tạo handoff
+Khách: Cho mình gặp nhân viên thật để khiếu nại nhé.
+  intent: {"intent":"other","order_id":null,"phone":null}
+  -> [handoff, 1 bước] Mình đã chuyển yêu cầu của bạn cho nhân viên hỗ trợ (mã chuyển: HO0002); nhân viên sẽ liên hệ bạn sớm nhất.
+  trace: mcp_call=0, review=[], handoff=['HO0002']
+
+Bản ghi handoff đã tạo (file tạm):
+  HO0001 | reviewer chặn câu trả lời sai chính sách | vi phạm: ['refund_promise', 'eligibility_contradiction', 'ungrounded_number']
+  HO0002 | khách yêu cầu gặp nhân viên | vi phạm: -
+TF10: ĐẠT (1 cho qua, 3 bị chặn + handoff, 4 có handoff; ca 2 tùy model, chỉ ghi nhận)
+
+Số lần gọi: real=19, fake=0
+Tổng kết: TF9 ĐẠT, TF10 ĐẠT
