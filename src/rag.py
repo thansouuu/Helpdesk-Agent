@@ -54,6 +54,12 @@ FILLER_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Lời mời hỗ trợ tiếp ("Mình hỗ trợ tiếp nhé", "Nếu muốn khiếu nại, mình có thể chuyển..."): không chứa số liệu thì không phải ý chính sách.
+OFFER_RE = re.compile(
+    r"^(?:\(.*\)$|(?:nếu\s+(?:bạn\s+)?(?:muốn|cần)[^,]*,\s*)?(?:mình|tôi)\s+(?:có\s+thể\s+|sẽ\s+)?(?:hỗ\s+trợ|giúp|chuyển|kiểm\s+tra)\b)",
+    re.IGNORECASE,
+)
+
 ABSTAIN_RE = re.compile(
     r"(?:chưa\s+có\s+thông\s+tin|không\s+có\s+thông\s+tin|không\s+tìm\s+thấy\s+(?:thông\s+tin|trong\s+(?:tài\s+liệu|chính\s+sách))|"
     r"tài\s+liệu(?:\s+chính\s+sách)?\s+(?:hiện\s+)?(?:chưa|không)\s+(?:đề\s+cập|có\s+thông\s+tin))",
@@ -337,6 +343,11 @@ def _extract_claims(answer: str) -> list[str]:
                 continue
             if FILLER_CLAIM_RE.match(sent_clean) and not CITATION_RE.search(sent_clean):
                 continue
+            if not CITATION_RE.search(sent_clean):
+                if sent_clean.endswith("?"):                      # câu hỏi lại khách
+                    continue
+                if OFFER_RE.match(sent_clean) and not re.search(r"\d", sent_clean):
+                    continue
             claims.append(sent_clean)
     return claims
 
