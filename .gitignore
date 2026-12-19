@@ -12,3 +12,6 @@ src/data/memory.json
 # sql chứa refund checkpoints
 src/data/refund_checkpoints.sqlite*
 src/data/refunds.json
+
+# TF10: bản ghi chuyển nhân viên (handoff) lúc chạy
+src/data/handoffs.json

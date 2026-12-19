@@ -211,6 +211,10 @@ def call_tool(name: str, args: dict) -> dict:
     c = CONTRACTS.get(name)
     if c is None:
         return fail(f"không có tool {name}", f"chỉ dùng: {sorted(CONTRACTS)}")
+    import config                                        # TF9 (Tín): bật cờ thì Tool đọc đi qua MCP server
+    if config.USE_MCP and name in config.MCP_TOOLS:
+        import mcp_client
+        return mcp_client.call(name, args)
     try:
         return c["fn"](**args)
     except TypeError as e:                               # model gọi sai tên/thiếu tham số

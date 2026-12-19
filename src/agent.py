@@ -360,6 +360,11 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
                 result["answer"] = ("Mình chưa kiểm chứng được trích dẫn chính sách cho câu trả lời này, "
                                     "mình chuyển nhân viên hỗ trợ bạn nhé.")
 
+    import config                                           # TF10 (Tín): reviewer chặn câu sai chính sách + handoff
+    if config.USE_REVIEWER:
+        import reviewer
+        result = reviewer.review_turn(session, question, result, _tool_history(messages), policy_hits)
+
     session.history = (session.history + [{"role": "user", "content": question},
                                           {"role": "assistant", "content": result["answer"]}])[-HISTORY_LIMIT:]
     _remember(session, question, intent, intent_name, ticket_id)
