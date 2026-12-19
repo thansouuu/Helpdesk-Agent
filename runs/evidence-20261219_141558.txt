@@ -1,0 +1,44 @@
+Backend: REAL model: Qwen-27B @ https://api-fit.hcmus.edu.vn/v1
+HELPDESK_TODAY=2026-12-17
+
+##### Tính năng 7: interrupt() trước bước ghi, có checkpointer, từ chối thì không ghi
+=== Hoàn tiền BN1031: nhân viên TỪ CHỐI
+Khách: Đơn BN1031 mình muốn trả hàng và hoàn tiền về tài khoản vì mặc không hợp, SĐT 0987654321.
+  intent: {"intent":"return_exchange","order_id":"BN1031","phone":"0987654321"}
+  step 1: check_return_eligibility({'order_id': 'BN1031'}) -> {"ok": true, "order_id": "BN1031", "eligible": true, "days_since_delivery": 7, "reason": "trong hạn đổi trả (giao cách đây 7 ngày, tối đa 7 ngày)"}
+  step 2: request_refund({'order_id': 'BN1031', 'phone': '0987654321', 'reason': 'mặc không hợp'}) -> {"ok": true, "status": "pending_approval", "thread_id": "refund-455ee0c6", "order_id": "BN1031", "amount": 450000, "interrupt": {"action": "approve_refund", "side_effect": 3, "order_id": "BN1031", "amount": 450000, "reason": "mặc không hợp", "items": [{"sku": "JEAN-BLU-30", "name": "Quần jean xanh", "size": "30", "qty": 1}], "days_since_delivery": 7, "ask": "Duyệt hoàn tiền 450,000đ cho đơn BN1031 (lý do: mặc không hợp)?"}, "message": "Yêu cầu hoàn tiền đơn BN1031 (450,000đ) đang chờ nhân viên phê duyệt."}
+  -> [awaiting_approval, 2 bước] Mình đã tiếp nhận yêu cầu hoàn tiền 450,000đ cho đơn BN1031 (mã chờ duyệt: refund-455ee0c6). Yêu cầu đang tạm dừng chờ nhân viên phê duyệt; mình sẽ thông báo ngay khi có kết quả.
+  trước khi duyệt, đơn đã ghi hoàn tiền: []
+  nhân viên trả lời -> status=rejected: Yêu cầu hoàn tiền cho đơn BN1031 chưa được nhân viên phê duyệt. Chưa có giao dịch hoàn tiền nào được thực hiện; nếu cần trao đổi thêm, bạn có thể liên hệ nhân viên CSKH.
+  sau khi duyệt, đơn đã ghi hoàn tiền: []
+ĐẠT: từ chối thì không ghi
+
+=== Hoàn tiền BN1072: nhân viên DUYỆT
+Khách: Đơn BN1072 mình muốn trả hàng và hoàn tiền về tài khoản vì mặc không hợp, SĐT 0978443322.
+  intent: {"intent":"return_exchange","order_id":"BN1072","phone":"0978443322"}
+  step 1: check_return_eligibility({'order_id': 'BN1072'}) -> {"ok": true, "order_id": "BN1072", "eligible": true, "days_since_delivery": 3, "reason": "trong hạn đổi trả (giao cách đây 3 ngày, tối đa 7 ngày)"}
+  step 2: request_refund({'order_id': 'BN1072', 'phone': '0978443322', 'reason': 'mặc không hợp, muốn trả hàng và hoàn tiền'}) -> {"ok": true, "status": "pending_approval", "thread_id": "refund-e9228c3d", "order_id": "BN1072", "amount": 840000, "interrupt": {"action": "approve_refund", "side_effect": 3, "order_id": "BN1072", "amount": 840000, "reason": "mặc không hợp, muốn trả hàng và hoàn tiền", "items": [{"sku": "DRESS-RED-M", "name": "Váy đỏ dáng xoè", "size": "M", "qty": 1}, {"sku": "SHIRT-BLU-M", "name": "Áo sơ mi xanh nhạt", "size": "M", "qty": 1}], "days_since_delivery": 3, "ask": "Duyệt hoàn tiền 840,000đ cho đơn BN1072 (lý do: mặc không hợp, muốn trả hàng và hoàn tiền)?"}, "message": "Yêu cầu hoàn tiền đơn BN1072 (840,000đ) đang chờ nhân viên phê duyệt."}
+  -> [awaiting_approval, 2 bước] Mình đã tiếp nhận yêu cầu hoàn tiền 840,000đ cho đơn BN1072 (mã chờ duyệt: refund-e9228c3d). Yêu cầu đang tạm dừng chờ nhân viên phê duyệt; mình sẽ thông báo ngay khi có kết quả.
+  trước khi duyệt, đơn đã ghi hoàn tiền: []
+  nhân viên trả lời -> status=approved: Yêu cầu hoàn tiền 840,000đ cho đơn BN1072 đã được nhân viên phê duyệt (mã hoàn tiền: RF0001). Tiền hoàn sẽ được chuyển về phương thức thanh toán ban đầu trong 3–5 ngày làm việc.
+  sau khi duyệt, đơn đã ghi hoàn tiền: ['BN1072']
+ĐẠT: chỉ ghi sau khi duyệt
+
+##### Tính năng 2: harness tự dừng (đặt giới hạn rất thấp để model thật chạm tới)
+=== Điều kiện dừng budget: ngân sách 1 bước
+Khách: Đơn BN1057 của mình đang ở đâu rồi shop?
+  intent: {"intent":"order_status","order_id":"BN1057","phone":null}
+  step 1: track_order({'order_id': 'BN1057'}) -> {"ok": true, "order_id": "BN1057", "status": "shipping", "items": [{"sku": "JACKET-BRN-M", "name": "Áo khoác kaki nâu", "size": "M", "qty": 1}], "carrier": "GHN", "eta": "2026-12-18", "total": 650000}
+  -> [budget, 1 bước] Mình chưa xử lý xong trong 1 bước nên chưa có câu trả lời; mình chuyển nhân viên hỗ trợ bạn.
+  handoff: HO0001
+ĐẠT
+
+=== Điều kiện dừng loop: max_repeats=0 (lời gọi Tool đầu tiên đã vượt ngưỡng)
+Khách: Đơn BN1057 của mình đang ở đâu rồi shop?
+  intent: {"intent":"order_status","order_id":"BN1057","phone":null}
+  -> [loop, 1 bước] Mình gặp lỗi lặp khi gọi track_order, mình chuyển nhân viên hỗ trợ bạn.
+  handoff: HO0002
+ĐẠT
+
+Số lần gọi: real=10, fake=0
+Tổng kết: TF7 ĐẠT, TF2 ĐẠT
