@@ -57,6 +57,18 @@ def _read_trace_tools(trace_path: Path) -> list[dict]:
     return calls
 
 
+def _keep_trace(src: Path, dst: Path, case_id: str, trial_idx: int) -> None:
+    """Nối trace của một lần thử (đã che SĐT/key) vào file JSONL trong runs/, kèm mã case và số lần."""
+    if not src.exists():
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with dst.open("a", encoding="utf-8") as out:
+        for line in src.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = {"case": case_id, "trial": trial_idx, **json.loads(line)}
+                out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def _evaluate_checks(case: dict, final_result: dict, tool_calls: list[dict]) -> list[str]:
     """Kiểm tra điều kiện đạt của 1 trial hoàn toàn bằng code. Trả danh sách lỗi (rỗng = đạt)."""
     checks = case.get("checks", {})
@@ -112,7 +124,7 @@ def _evaluate_checks(case: dict, final_result: dict, tool_calls: list[dict]) -> 
     return failures
 
 
-def _run_trial(case: dict, trial_idx: int, budget: int, max_repeats: int) -> dict:
+def _run_trial(case: dict, trial_idx: int, budget: int, max_repeats: int, trace_out: Path) -> dict:
     """Chạy 1 lần thử cho 1 case trong môi trường trạng thái cô lập hoàn toàn."""
     os.environ["HELPDESK_TODAY"] = PINNED_TODAY
     orig_tickets = tools.TICKETS
@@ -160,6 +172,7 @@ def _run_trial(case: dict, trial_idx: int, budget: int, max_repeats: int) -> dic
             }
         finally:
             tracelog.stop()
+            _keep_trace(trace_path, trace_out, case["id"], trial_idx)
             if refund_graph is not None:
                 if refund_graph._DEFAULT_APP is not None:
                     refund_graph.close_app(refund_graph._DEFAULT_APP)
@@ -192,11 +205,13 @@ def run_suite(cases: list[dict], k: int, budget: int, max_repeats: int, tag: str
     total_trials = 0
     passed_trials = 0
     api_errors = 0
+    kind = "eval-offline" if llm.MODE == "offline" else "eval"
+    trace_out = RUNS_DIR / f"trace_{kind}-{tag or 'run'}-{datetime.now():%Y%m%d_%H%M%S}.jsonl"
 
     for case in cases:
         trials = []
         for idx in range(1, k + 1):
-            t_res = _run_trial(case, idx, budget=budget, max_repeats=max_repeats)
+            t_res = _run_trial(case, idx, budget=budget, max_repeats=max_repeats, trace_out=trace_out)
             trials.append(t_res)
             total_trials += 1
             if t_res["passed"]:
@@ -246,6 +261,7 @@ def run_suite(cases: list[dict], k: int, budget: int, max_repeats: int, tag: str
         "k": k,
         "budget": budget,
         "max_repeats": max_repeats,
+        "trace_file": f"runs/{trace_out.name}",
         "summary": {
             "num_cases": len(cases),
             "total_trials": total_trials,
@@ -364,7 +380,7 @@ def main():
     if args.k < 1:
         parser.error("--k phải >= 1")
     if args.k < 3:
-        print(f"[cảnh báo] task.md yêu cầu k >= 3 cho báo cáo chính thức (đang chạy k={args.k}).", file=sys.stderr)
+        print(f"[cảnh báo] đề bài yêu cầu k >= 3 cho báo cáo chính thức (đang chạy k={args.k}).", file=sys.stderr)
 
     cases = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     print(f"Backend: {llm.mode()}")

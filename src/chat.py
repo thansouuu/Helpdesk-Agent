@@ -7,11 +7,13 @@
 Gõ câu của khách rồi Enter. Lệnh: /new = phiên chat mới, /quit = thoát.
 Khi agent dừng chờ duyệt hoàn tiền (TF7), script hỏi vai NHÂN VIÊN: y = duyệt, n = từ chối.
 Sau mỗi lượt in tóm tắt trace (Tool đã gọi, MCP, kiểm trích dẫn, guard, reviewer, handoff, hoàn tiền).
-Ngày ghim 2026-12-17; ticket, hoàn tiền, bộ nhớ, trace nằm trong thư mục tạm (không ghi vào src/data/).
+Ngày ghim 2026-12-17; ticket, hoàn tiền, bộ nhớ nằm trong thư mục tạm (không ghi vào src/data/).
+Trace của phiên chat ghi vào runs/trace_chat-<thời gian>.jsonl.
 """
 import json
 import os
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 os.environ.setdefault("HELPDESK_TODAY", "2026-12-17")
@@ -28,7 +30,9 @@ except ImportError:
     refund_graph = None
 
 TMP = Path(tempfile.mkdtemp(prefix="helpdesk_chat_"))
-TRACE = TMP / "trace.jsonl"
+# trace (đã che SĐT/key) được giữ lại trong runs/; --offline đặt tên riêng để không lẫn với bằng chứng
+TRACE = (Path(__file__).resolve().parents[1] / "runs" /
+         f"trace_chat{'-offline' if llm.MODE == 'offline' else ''}-{datetime.now():%Y%m%d_%H%M%S}.jsonl")
 
 
 def _events_since(n: int) -> list[dict]:
