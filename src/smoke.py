@@ -17,10 +17,12 @@ if "--offline" not in sys.argv:
 import agent  # noqa: E402
 import memory  # noqa: E402
 import tools  # noqa: E402
+import tracelog  # noqa: E402
 
 os.environ["HELPDESK_TODAY"] = "2026-12-17"
 tmp = Path(tempfile.mkdtemp())
 tools.TICKETS = tmp / "tickets.json"
+tracelog.start(tmp / "trace.jsonl")          # nếu không, agent tự mở audit log trong runs/
 quiet = lambda s: None  # noqa: E731
 results = []
 
