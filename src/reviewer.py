@@ -130,8 +130,8 @@ def handoff(session_name: str, question: str, reason: str, violations=None, draf
 
 def review_turn(session, question: str, result: dict, tool_results: list, policy_hits: list | None = None) -> dict:
     """Điểm nối ở bước 4 của agent.run: nhận `result` của vòng lặp, trả `result` mới (có thể đã bị thay)."""
-    out = {**result, "review": None, "handoff_id": None}
-    if result.get("stop") in ("loop", "budget"):
+    out = {**result, "review": None, "handoff_id": result.get("handoff_id")}
+    if result.get("stop") in ("loop", "budget") and not out["handoff_id"]:
         ho = handoff(session.name, question, f"vòng lặp dừng: {result['stop']}")
         out["handoff_id"] = ho.get("handoff_id")
         return out

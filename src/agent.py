@@ -226,6 +226,12 @@ def _remember(session: Session, question: str, intent: IntentResult, intent_name
         m.remember(session.phone, "last_ticket", ticket_id, src)
 
 
+def _handoff(session: Session, question: str, reason: str, draft: str | None = None):
+    """Ghi bản ghi chuyển nhân viên mỗi khi câu trả lời báo chuyển nhân viên. Trả mã handoff (None nếu không ghi được)."""
+    import reviewer
+    return reviewer.handoff(session.name, question, reason, draft_answer=draft).get("handoff_id")
+
+
 # ---------------------------------------------------------------- tính năng 2: vòng lặp agent
 def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_MAX_REPEATS, fake=fake_agent, log=print,
         session: Session | None = None, fake_cls=fake_classify, approve_fn=None) -> dict:
@@ -246,6 +252,7 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
         log(f"  classify lỗi: {e}")
         r = {"answer": "Mình chưa hiểu rõ yêu cầu của bạn, mình chuyển nhân viên hỗ trợ bạn nhé.",
              "stop": "error", "steps": 0, "intent": None, "returning": False, "ticket_id": None}
+        r["handoff_id"] = _handoff(session, question, "không phân loại được ý định")
         trace.log("turn_end", stop="error", error=str(e))
         return r
     log(f"  intent: {intent.model_dump_json()}")
@@ -337,6 +344,9 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
         if stopped:
             break
 
+    if result["stop"] in ("loop", "budget"):
+        result["handoff_id"] = _handoff(session, question, f"vòng lặp dừng: {result['stop']}")
+
     if result["stop"] == "answer" and policy_hits:          # TF6: kiểm trích dẫn bằng code ở bước 4
         citation_check = rag.verify_citations(result["answer"], policy_hits)
         trace.log("citation_check", attempt=1, ok=citation_check["ok"], cited=citation_check["cited"],
@@ -357,6 +367,8 @@ def run(question: str, budget: int = DEFAULT_BUDGET, max_repeats: int = DEFAULT_
             if citation_check["ok"]:
                 result["answer"] = fixed_ans
             else:
+                result["handoff_id"] = _handoff(session, question, "câu trả lời không qua kiểm trích dẫn", fixed_ans)
+                result["stop"] = "handoff"
                 result["answer"] = ("Mình chưa kiểm chứng được trích dẫn chính sách cho câu trả lời này, "
                                     "mình chuyển nhân viên hỗ trợ bạn nhé.")
 
