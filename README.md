@@ -30,12 +30,12 @@ Yêu cầu ngoài 5 loại trên được xếp vào `other`.
 | # | Tính năng | Người làm | Tình trạng | Bằng chứng |
 |---|---|---|---|---|
 | 1 | Phân loại ý định ra JSON có schema, sai thì thử lại tối đa 2 lần | Duy | Xong | `runs/buoi2_demo.txt` |
-| 2 | Tra đơn, tồn kho; dừng đúng lúc (ngân sách bước, chống lặp) | Duy | Xong | `runs/buoi1.txt`, `runs/buoi1_stop_demo.txt` |
+| 2 | Tra đơn, tồn kho; dừng đúng lúc (ngân sách bước, chống lặp) | Duy | Xong | `runs/buoi1.txt`, `runs/buoi1_stop_demo.txt`, `runs/evidence-20261219_141558.txt` |
 | 3 | Nhớ hội thoại, nhận ra khách quay lại | Duy | Xong | `runs/buoi2_demo.txt` |
 | 4 | Tạo ticket bằng Tool ghi, Tool Contract | Duy | Xong | `runs/buoi2_demo.txt` |
 | 5 | Skill đổi trả + bước kiểm | Duy | Xong | eval E05–E08 |
 | 6 | RAG có trích dẫn `[doc#n]`, kiểm trích dẫn bằng code | Lộc | Xong | `runs/retrieval-20261217.json`, eval E09 |
-| 7 | Hoàn tiền qua người duyệt (LangGraph `interrupt()` + checkpointer) | Lộc | Xong | `python src/refund_graph.py`, eval E10 |
+| 7 | Hoàn tiền qua người duyệt (LangGraph `interrupt()` + checkpointer) | Lộc | Xong | `runs/evidence-20261219_141558.txt`, `runs/trace_evidence-20261219_141558.jsonl`, eval E10 |
 | 8 | Chặn prompt injection + audit log JSONL mặc định | Khánh | Xong | eval E11–E13, `runs/audit-*.jsonl` |
 | 9 | Agent gọi Tool qua MCP (bật/tắt bằng cờ) | Tín | Xong | `runs/tf9_10-20261219_093506.txt`, `runs/trace_tf9_10-20261219_093506.jsonl` |
 | 10 | Reviewer chặn câu sai chính sách + luồng chuyển nhân viên | Tín | Xong | `runs/tf9_10-20261219_093506.txt`, `runs/eval-reviewer-20261219_093224.json` |
@@ -80,6 +80,7 @@ flowchart TD
 | `src/mcp_server.py`, `src/mcp_client.py` | TF9: MCP server (FastMCP, stdio) bọc `tools.call_tool`; client gọi Tool qua MCP và ghi trace `mcp_call` |
 | `src/reviewer.py` | TF10: kiểm câu trả lời bằng code trước khi gửi, ghi handoff chuyển nhân viên |
 | `src/run_tf9_10.py` | Bằng chứng TF9 + TF10, ghi `runs/tf9_10-*.txt` và `runs/trace_tf9_10-*.jsonl` |
+| `src/run_evidence.py` | Bằng chứng TF7 (duyệt / từ chối) và điều kiện dừng `budget`, `loop` bằng model thật, ghi `runs/evidence-*.txt` và trace |
 | `src/chat.py` | Chat với agent trong Terminal (dùng quay video), có vai nhân viên duyệt hoàn tiền |
 | `src/config.py` | Cấu hình tập trung: tên shop, mẫu mã đơn, hạn đổi trả, retry, ngân sách bước, cờ MCP/reviewer |
 | `src/llm.py`, `src/clock.py`, `src/tracelog.py`, `src/fsutil.py` | Gọi LLM (thật/giả), ngày ghim, trace JSONL, ghi file atomic |
@@ -123,6 +124,7 @@ python src/smoke.py                # kiểm nhanh offline, phải 7/7 OK
 | Demo buổi 1–2 (TF1–TF5) | `python src/run_samples.py`, `python src/run_demo2.py` |
 | TF6: Recall@3 + kiểm trích dẫn | `python src/eval_retrieval.py` |
 | TF7: demo duyệt / từ chối hoàn tiền | `python src/refund_graph.py` |
+| TF7 + điều kiện dừng bằng model thật | `python src/run_evidence.py` |
 | TF8: tự kiểm guard | `python src/guard.py` |
 | Eval 13 case × k = 3 | `python eval/run_eval.py --tag <nhãn>` (thêm `--baseline runs/eval-....json` để so sánh) |
 | TF9: tự kiểm MCP server | `python src/mcp_server.py --selftest` |
@@ -162,6 +164,7 @@ Mỗi lần chạy: real = 96, fake = 0, ngân sách bước 8, 0 lỗi API.
 |---|---|---|---|---|
 | Ngân sách bước 8 → 4 (`runs/eval-budget4-20261217_234123.json`) | 39/39 → 39/39 | 9/9 → 9/9 | Không có regression | `runs/eval-compare-20261217_234123.json` |
 | Bật reviewer TF10 (`HELPDESK_USE_REVIEWER=1`) | 39/39 → 39/39 | 9/9 → 9/9 | Không có regression | `runs/eval-compare-20261219_093224.json` |
+| Sửa bộ kiểm trích dẫn (bỏ qua câu hỏi lại, lời mời hỗ trợ) và ghi handoff khi báo chuyển nhân viên; cờ TF9/TF10 tắt (`runs/eval-after_fix-20261219_141716.json`, real = 96, fake = 0) | 39/39 → 39/39 | 9/9 → 9/9 | Không có regression | `runs/eval-compare-20261219_141716.json` |
 
 Khi bật reviewer, không câu trả lời nào trong 39 lần chạy bị chặn nhầm.
 
@@ -194,7 +197,7 @@ Kiểm trích dẫn bằng code: 8/8 câu trả lời đạt.
 - `error`: không phân loại được ý định sau 3 lần gọi thì chuyển nhân viên.
 - `blocked`: guard phát hiện prompt injection, trả lời an toàn, không gọi Tool (TF8).
 - `awaiting_approval`: yêu cầu hoàn tiền đang dừng ở `interrupt()` chờ nhân viên duyệt (TF7).
-- `handoff`: reviewer chặn câu trả lời sai chính sách hoặc khách đòi gặp nhân viên; đã ghi bản ghi chuyển nhân viên (TF10).
+- `handoff`: câu trả lời không qua kiểm trích dẫn (TF6), reviewer chặn câu sai chính sách, hoặc khách đòi gặp nhân viên (TF10); đã ghi bản ghi chuyển nhân viên. Lượt dừng vì `error`, `loop`, `budget` cũng ghi bản ghi này.
 
 ## Ghi chú theo tính năng
 
@@ -213,8 +216,13 @@ Kiểm trích dẫn bằng code: 8/8 câu trả lời đạt.
 - Guard và reviewer dùng luật regex tiếng Việt: có thể bắt sót cách diễn đạt lạ hoặc chặn nhầm câu đúng (khi đó khách được chuyển nhân viên, không trả lời sai).
 - MCP: mỗi lời gọi khởi động một tiến trình server mới (khoảng 1 giây); schema Tool cho model vẫn lấy từ `tools.CONTRACTS`, chỉ đường gọi đi qua MCP.
 - API trường đôi lúc trả 502/504; khi đó script báo lỗi rõ ràng, không tự rơi về model giả (trừ khi chạy `--auto`).
-- Một số câu hỏi về chính sách đổi trả (ví dụ "Shop cho đổi trả trong bao lâu vậy?", hay câu ở ca 2 của `runs/tf9_10-20261219_093506.txt`) có lúc bị bước kiểm trích dẫn TF6 chặn vì model viết thêm câu không gắn `[doc#n]`; khi đó agent chuyển nhân viên thay vì trả lời. An toàn (không trả lời sai) nhưng chưa tiện cho khách.
+- Kiểm trích dẫn TF6 bỏ qua câu hỏi lại khách và lời mời hỗ trợ, nhưng vẫn có thể chặn câu đúng nếu model viết thêm ý không gắn `[doc#n]`; khi đó khách được chuyển nhân viên (có ghi handoff).
+- Trích dẫn chỉ được kiểm khi model có gọi `search_policy`.
 - Bằng chứng chặn câu sai của TF10 dùng câu trả lời được chèn lỗi (ghi rõ trong output), vì model thật không tự trả lời sai chính sách trong các lần chạy.
+
+## Trace và audit log
+
+Mọi file đều là JSONL trong `runs/`, đã che SĐT, tên khách và API key (các trace cũ sinh trước khi có bộ che vẫn còn SĐT hư cấu): `audit-*.jsonl` (lượt chạy không tự đặt trace), `trace_eval-*.jsonl` (mỗi lần thử của eval), `trace_chat-*.jsonl` (mỗi phiên `chat.py`), `trace_evidence-*.jsonl`, `trace_tf9_10-*.jsonl`.
 
 ## Video demo
 
