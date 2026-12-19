@@ -84,6 +84,8 @@ flowchart TD
 | `src/config.py` | Cấu hình tập trung: tên shop, mẫu mã đơn, hạn đổi trả, retry, ngân sách bước, cờ MCP/reviewer |
 | `src/llm.py`, `src/clock.py`, `src/tracelog.py`, `src/fsutil.py` | Gọi LLM (thật/giả), ngày ghim, trace JSONL, ghi file atomic |
 | `src/smoke.py` | Kiểm nhanh offline 7 mục, chạy trước mỗi lần push |
+| `video_demo/` | Video demo quay bằng model thật (`demo_real.mov`) và link Drive (`link_drive.txt`) |
+| `docs/video_script.md` | Kịch bản video demo |
 | `src/run_samples.py`, `src/run_demo2.py`, `src/demo_stop.py` | Demo buổi 1–2 (TF1–TF5) |
 
 ## Bảng phân quyền Tool (mức tác dụng phụ 0–3)
@@ -129,6 +131,10 @@ python src/smoke.py                # kiểm nhanh offline, phải 7/7 OK
 | Bật MCP và reviewer khi chạy agent | `HELPDESK_USE_MCP=1 HELPDESK_USE_REVIEWER=1 python src/chat.py` (PowerShell: `$env:HELPDESK_USE_MCP="1"`) |
 
 Mặc định mọi script gọi **model thật**; thiếu key hoặc API lỗi thì báo lỗi. `--offline` dùng model giả (hàm luật cố định, không phải AI), chỉ để dev/test, không dùng làm bằng chứng. Hai cờ MCP và reviewer mặc định **tắt** để `smoke.py` không phụ thuộc chúng.
+
+Dòng `Backend:` và `Số lần gọi:` ở đầu file kết quả trong `runs/` cho biết lần chạy đó dùng model thật hay fake. Riêng mục tính năng 1 trong `run_demo2.py` **chèn lỗi** (thay vài câu trả lời đầu bằng dữ liệu sai schema) lên đường gọi model thật, vì model thật không tự trả sai schema; các lần gọi còn lại vẫn là model thật. `src/demo_stop.py` minh họa điều kiện dừng `budget` và `loop` bằng model giả (`runs/buoi1_stop_demo.txt`).
+
+Nếu file bộ nhớ khách hỏng, chương trình báo lỗi và dừng; sửa tay, hoặc chạy `python src/memory.py --repair [đường_dẫn]` (sao lưu file hỏng sang `*.corrupt-<thời gian>` rồi tạo bộ nhớ rỗng). File memory và ticket được ghi atomic nên khó hỏng giữa chừng.
 
 ## Kết quả eval (chép từ `runs/`)
 
@@ -214,4 +220,6 @@ Kiểm trích dẫn bằng code: 8/8 câu trả lời đạt.
 
 Video ≤ 3 phút, quay bằng model thật: tra đơn · hỏi chính sách có trích dẫn · hoàn tiền có duyệt · một ca injection bị chặn. Kịch bản: `docs/video_script.md`.
 
-Link video: (cập nhật sau khi quay)
+Link video (Google Drive): https://drive.google.com/file/d/122Bzrl-o5U5SlnERN95Civ2MT7UzqXJp/view?usp=sharing
+
+Bản gốc của video nằm trong repo: `video_demo/demo_real.mov`; link Drive lưu ở `video_demo/link_drive.txt`.
